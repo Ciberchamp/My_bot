@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Temporal Grid // Usha's Bot Friend</title>
+  <link href="https://googleapis.com" rel="stylesheet">
+    <style>
+    :root {
+      --bg-primary: {{ theme.bg_primary }};
+      --bg-card: {{ theme.bg_card }};
+      --accent-1: {{ theme.accent_primary }};
+      --accent-2: {{ theme.accent_secondary }};
+      --text-main: {{ theme.text_main }};
+      --grid-opacity: {{ theme.grid_opacity }};
+      --glow-px: {{ theme.glow_intensity }}px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      font-family: 'Space Grotesk', sans-serif;
+      height: 100vh;
+      max-height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .mono { font-family: 'JetBrains Mono', monospace; }
+
+    /* Compact Top Command Header */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.55rem 1.4rem;
+      background: var(--bg-card);
+      border-bottom: 1px solid color-mix(in srgb, var(--accent-1) 35%, transparent);
+      flex-shrink: 0;
+    }
+
+    .nav-left { display: flex; align-items: center; gap: 0.75rem; }
+
+    .back-btn {
+      text-decoration: none;
+      color: var(--accent-1);
+      border: 1px solid var(--accent-1);
+      padding: 0.32rem 0.75rem;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .back-btn:hover { background: color-mix(in srgb, var(--accent-1) 15%, transparent); }
+
+    .view-tabs {
+      display: flex;
+      background: var(--bg-primary);
+      border: 1px solid color-mix(in srgb, var(--accent-1) 35%, transparent);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+
+    .tab-btn {
+      background: transparent;
+      color: var(--text-main);
+      border: none;
+      padding: 0.35rem 0.8rem;
+      cursor: pointer;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .tab-btn.active {
+      background: var(--accent-1);
+      color: #05070a;
+    }
+
+    .date-nav { display: flex; align-items: center; gap: 0.45rem; font-size: 0.8rem; }
+
+    .icon-btn {
+      background: var(--bg-primary);
+      color: var(--text-main);
+      border: 1px solid color-mix(in srgb, var(--text-main) 25%, transparent);
+      padding: 0.3rem 0.65rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.75rem;
+    }
+
+    .icon-btn:hover { border-color: var(--accent-1); color: var(--accent-1); }
+
+    .add-primary-btn {
+      background: var(--accent-2);
+      color: #fff;
+      border: none;
+      padding: 0.4rem 0.9rem;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 0 calc(var(--glow-px) * 0.6) color-mix(in srgb, var(--accent-2) 55%, transparent);
+    }
+
+    /* Compact Quick Command Bar & Birthday Radar */
+    .subbar {
+      padding: 0.45rem 1.4rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: center;
+      border-bottom: 1px solid color-mix(in srgb, var(--accent-1) 20%, transparent);
+      flex-shrink: 0;
+    }
+
+    .quick-form {
+      flex: 1;
+      min-width: 260px;
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .quick-input {
+      flex: 1;
+      background: var(--bg-card);
+      border: 1px solid color-mix(in srgb, var(--accent-1) 45%, transparent);
+      color: var(--text-main);
+      padding: 0.4rem 0.8rem;
+      border-radius: 6px;
+      font-size: 0.8rem;
+    }
+
+    .quick-input:focus { outline: none; border-color: var(--accent-1); }
+
+    .bday-radar {
+      background: color-mix(in srgb, var(--accent-2) 15%, var(--bg-card));
+      border: 1px solid var(--accent-2);
+      padding: 0.38rem 0.8rem;
+      border-radius: 6px;
+      font-size: 0.74rem;
+      color: var(--text-main);
+    }
+
+    /* Full-Viewport Fit Calendar Container */
+    .grid-container {
+      flex: 1;
+      min-height: 0;
+      padding: 0.55rem 1.4rem 0.75rem;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .week-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 58px repeat(7, minmax(0, 1fr));
+      grid-template-rows: auto repeat(24, minmax(0, 1fr));
+      border: 1px solid color-mix(in srgb, var(--accent-1) 30%, transparent);
+      border-radius: 8px;
+      background: var(--bg-card);
+      overflow: hidden;
+    }
+
+    .week-header {
+      padding: 0.3rem 0.25rem;
+      text-align: center;
+      border-bottom: 1px solid color-mix(in srgb, var(--accent-1) 30%, transparent);
+      border-right: 1px solid color-mix(in srgb, var(--text-main) 10%, transparent);
+      background: color-mix(in srgb, var(--bg-primary) 60%, var(--bg-card));
+      font-size: 0.72rem;
+      line-height: 1.15;
+    }
+
+    .week-header.today {
+      color: var(--accent-1);
+      border-bottom: 2px solid var(--accent-1);
+      font-weight: 800;
+    }
+
+    .hour-label {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 0.4rem;
+      font-size: 0.65rem;
+      opacity: 0.65;
+      border-right: 1px solid color-mix(in srgb, var(--accent-1) 25%, transparent);
+      border-bottom: 1px solid color-mix(in srgb, var(--text-main) 8%, transparent);
+      min-height: 0;
+    }
+
+    .hour-cell {
+      border-right: 1px solid color-mix(in srgb, var(--text-main) 8%, transparent);
+      border-bottom: 1px solid color-mix(in srgb, var(--text-main) 8%, transparent);
+      padding: 1px 3px;
+      cursor: pointer;
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    .hour-cell:hover { background: color-mix(in srgb, var(--accent-1) 12%, transparent); }
+
+    .event-pill {
+      font-size: 0.64rem;
+      line-height: 1.1;
+      padding: 1px 4px;
+      border-radius: 3px;
+      background: color-mix(in srgb, var(--accent-1) 25%, var(--bg-primary));
+      border-left: 2px solid var(--accent-1);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .event-pill span:first-child {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .event-pill.bday {
+      background: color-mix(in srgb, var(--accent-2) 28%, var(--bg-primary));
+      border-left-color: var(--accent-2);
+    }
+
+    .del-x {
+      cursor: pointer;
+      opacity: 0.75;
+      font-weight: bold;
+      flex-shrink: 0;
+    }
+
+    .del-x:hover { opacity: 1; color: var(--accent-2); }
+
+    /* Month Overview Grid (Fits Viewport) */
+    .month-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      grid-template-rows: auto repeat(6, minmax(0, 1fr));
+      border: 1px solid color-mix(in srgb, var(--accent-1) 30%, transparent);
+      border-radius: 8px;
+      background: var(--bg-card);
+      overflow: hidden;
+    }
+
+    .month-cell {
+      padding: 0.25rem 0.4rem;
+      border-right: 1px solid color-mix(in srgb, var(--text-main) 10%, transparent);
+      border-bottom: 1px solid color-mix(in srgb, var(--text-main) 10%, transparent);
+      cursor: pointer;
+      overflow-y: auto;
+      min-height: 0;
+    }
+
+    .month-cell:hover { background: color-mix(in srgb, var(--accent-1) 8%, transparent); }
+
+    .month-day-num {
+      font-size: 0.72rem;
+      font-weight: 700;
+      margin-bottom: 0.2rem;
+      opacity: 0.85;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 60;
+      padding: 1rem;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--bg-card);
+      border: 2px solid var(--accent-1);
+      border-radius: 14px;
+      padding: 1.5rem;
+      width: 100%;
+      max-width: 460px;
+      display: flex;
+      flex-direction: column;
+      gap: 0.85rem;
+    }
+
+    .modal input, .modal select {
+      width: 100%;
+      padding: 0.55rem;
+      border-radius: 6px;
+      background: var(--bg-primary);
+      border: 1px solid color-mix(in srgb, var(--text-main) 25%, transparent);
+      color: var(--text-main);
+    }
+
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; }
+  </style>
+
+</head>
+<body>
+
+  <!-- Top Navigation & View Controls -->
+  <header class="topbar">
+    <div class="nav-left">
+      <a href="/" class="back-btn mono">← LAB HUB</a>
+      <h2 class="mono" style="font-size:1.1rem;color:var(--accent-1);">TEMPORAL ENGINE</h2>
+      <div class="view-tabs mono">
+        <button class="tab-btn active" id="btn-week" onclick="switchView('week')">WEEK (24-HR)</button>
+        <button class="tab-btn" id="btn-month" onclick="switchView('month')">MONTH OVERVIEW</button>
+      </div>
+    </div>
+
+    <div class="date-nav mono">
+      <button class="icon-btn" onclick="shiftDate(-1)">◀</button>
+      <button class="icon-btn" onclick="resetToday()">TODAY</button>
+      <span id="range-label" style="min-width:170px;text-align:center;font-weight:700;">--</span>
+      <button class="icon-btn" onclick="shiftDate(1)">▶</button>
+    </div>
+
+    <button class="add-primary-btn mono" onclick="openModal()">+ NEW ENTRY</button>
+  </header>
+
+  <!-- Quick Command Bar & Birthday Radar -->
+  <section class="subbar">
+    <form class="quick-form" onsubmit="submitQuick(event)">
+      <input
+        type="text"
+        id="quick-cmd"
+        class="quick-input mono"
+        placeholder="Type schedule: 'Paper review today 4pm' or 'Appa birthday 22nd dec'"
+        required
+      />
+      <label class="back-btn mono" style="display:flex;align-items:center;gap:5px;cursor:pointer;user-select:none;" title="Trigger Windows 11 Notification">
+        <input type="checkbox" id="quick-notify" style="accent-color:var(--accent-2);cursor:pointer;" />
+        🔔 ALERT
+      </label>
+      <button type="submit" class="add-primary-btn mono" style="cursor:pointer;">⚡ ADD</button>
+    </form>
+
+    <div class="bday-radar mono" id="bday-radar">
+      🎂 BIRTHDAY RADAR: Scanning upcoming dates...
+    </div>
+  </section>
+
+  <!-- Calendar Grid Area -->
+  <main class="grid-container" id="calendar-mount"></main>
+
+  
+    <!-- Custom Entry Modal -->
+  <div class="modal-backdrop" id="entry-modal" onclick="if(event.target === this) closeModal()">
+    <form class="modal" id="entry-form" onsubmit="submitModal(event)">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <strong class="mono" style="color:var(--accent-1);">+ SCHEDULE / BIRTHDAY ENTRY</strong>
+        <button type="button" onclick="closeModal()" style="background:none;border:none;color:var(--text-main);font-size:1.3rem;cursor:pointer;padding:0 6px;">✕</button>
+      </div>
+
+
+      <input type="text" id="m-title" placeholder="Title (e.g., AI Lab, Paper Review, Priya's Birthday)" required />
+
+      <div class="row-2">
+        <div>
+          <label class="mono" style="font-size:0.72rem;">CATEGORY</label>
+          <select id="m-category">
+            <option value="Teaching">Teaching</option>
+            <option value="Research">Research</option>
+            <option value="Personal">Personal</option>
+            <option value="Birthday">Birthday 🎂</option>
+          </select>
+        </div>
+        <div>
+          <label class="mono" style="font-size:0.72rem;">RECURRENCE</label>
+          <select id="m-recurrence">
+            <option value="once">One-Time</option>
+            <option value="weekly">Weekly</option>
+            <option value="monthly">Monthly</option>
+            <option value="yearly">Yearly (Birthdays)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="row-2">
+        <div>
+          <label class="mono" style="font-size:0.72rem;">START DATE</label>
+          <input type="date" id="m-start-date" required />
+        </div>
+        <div>
+          <label class="mono" style="font-size:0.72rem;">END DATE (OPTIONAL)</label>
+          <input type="date" id="m-end-date" />
+        </div>
+      </div>
+
+      <div class="row-2">
+        <div>
+          <label class="mono" style="font-size:0.72rem;">START TIME</label>
+          <input type="time" id="m-start-time" value="09:00" required />
+        </div>
+        <div>
+          <label class="mono" style="font-size:0.72rem;">END TIME</label>
+          <input type="time" id="m-end-time" value="10:00" required />
+        </div>
+      </div>
+
+      <div>
+        <label class="mono" style="font-size:0.72rem;">WEEKDAYS (FOR WEEKLY: e.g. Mon,Wed,Fri)</label>
+        <input type="text" id="m-weekdays" placeholder="Leave blank or type Mon,Wed,Fri" />
+      </div>
+
+      <label class="mono" style="display:flex;align-items:center;gap:0.6rem;font-size:0.82rem;cursor:pointer;">
+        <input type="checkbox" id="m-notify" style="width:auto;" />
+        🔔 IMPORTANT: Trigger Windows 11 Notification
+      </label>
+
+      <button type="submit" class="add-primary-btn mono" style="width:100%;">SAVE TO TEMPORAL GRID</button>
+    </form>
+  </div>
+
+  <script>
+    let currentView = "week";
+    let anchorDate = new Date();
+    let allEvents = [];
+
+    function toISO(d) {
+      const yr = d.getFullYear();
+      const mo = String(d.getMonth() + 1).padStart(2, "0");
+      const da = String(d.getDate()).padStart(2, "0");
+      return `${yr}-${mo}-${da}`;
+    }
+
+    async function loadEvents() {
+      const res = await fetch("/api/schedules");
+      allEvents = await res.json();
+      updateBirthdayRadar();
+      render();
+    }
+
+    function updateBirthdayRadar() {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const upcoming = [];
+
+      allEvents.filter(e => e.category === "Birthday" || e.event_type === "birthday").forEach(b => {
+        const parts = b.start_date.split("-");
+        let nextBday = new Date(today.getFullYear(), parseInt(parts[1]) - 1, parseInt(parts[2]));
+        if (nextBday < today) nextBday.setFullYear(today.getFullYear() + 1);
+        const diffDays = Math.round((nextBday - today) / (1000 * 60 * 60 * 24));
+        if (diffDays <= 14) {
+          upcoming.push(`${b.title} (${diffDays === 0 ? "TODAY!" : "in " + diffDays + "d"})`);
+        }
+      });
+
+      const radar = document.getElementById("bday-radar");
+      radar.textContent = upcoming.length
+        ? "🎂 UPCOMING: " + upcoming.join(" • ")
+        : "🎂 BIRTHDAY RADAR: No birthdays in next 14 days";
+    }
+
+    function matchesDate(ev, dateObj) {
+      const iso = toISO(dateObj);
+      if (iso < ev.start_date) return false;
+      if (ev.end_date && iso > ev.end_date) return false;
+
+      if (ev.recurrence === "once") return ev.start_date === iso;
+      if (ev.recurrence === "weekly") {
+        const pyDay = String((dateObj.getDay() + 6) % 7);
+        if (ev.weekdays) return ev.weekdays.split(",").includes(pyDay);
+        const startObj = new Date(ev.start_date + "T00:00:00");
+        return startObj.getDay() === dateObj.getDay();
+      }
+      if (ev.recurrence === "monthly") {
+        return parseInt(ev.start_date.split("-")[2]) === dateObj.getDate();
+      }
+      if (ev.recurrence === "yearly") {
+        const [, m, d] = ev.start_date.split("-");
+        return parseInt(m) === (dateObj.getMonth() + 1) && parseInt(d) === dateObj.getDate();
+      }
+      return false;
+    }
+
+    function switchView(view) {
+      currentView = view;
+      document.getElementById("btn-week").classList.toggle("active", view === "week");
+      document.getElementById("btn-month").classList.toggle("active", view === "month");
+      render();
+    }
+
+    function shiftDate(delta) {
+      if (currentView === "week") {
+        anchorDate.setDate(anchorDate.getDate() + delta * 7);
+      } else {
+        anchorDate.setMonth(anchorDate.getMonth() + delta);
+      }
+      render();
+    }
+
+    function resetToday() {
+      anchorDate = new Date();
+      render();
+    }
+
+    function render() {
+      const mount = document.getElementById("calendar-mount");
+      if (currentView === "week") renderWeek(mount);
+      else renderMonth(mount);
+    }
+
+    function renderWeek(mount) {
+      const startOfWeek = new Date(anchorDate);
+      const day = startOfWeek.getDay();
+      const diff = startOfWeek.getDate() - day + (day === 0 ? -6 : 1);
+      startOfWeek.setDate(diff);
+
+      const days = [];
+      for (let i = 0; i < 7; i++) {
+        const d = new Date(startOfWeek);
+        d.setDate(startOfWeek.getDate() + i);
+        days.push(d);
+      }
+
+      document.getElementById("range-label").textContent =
+        `${days[0].toLocaleDateString("en-GB", { day: "2-digit", month: "short" })} - ${days[6].toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}`;
+
+      const todayISO = toISO(new Date());
+      let html = `<div class="week-grid"><div class="week-header mono">HOUR</div>`;
+      days.forEach(d => {
+        const isToday = toISO(d) === todayISO;
+        html += `<div class="week-header mono ${isToday ? "today" : ""}">${d.toLocaleDateString("en-US", { weekday: "short" }).toUpperCase()}<br>${d.getDate()}</div>`;
+      });
+
+      for (let hr = 0; hr < 24; hr++) {
+        const hrLabel = `${String(hr).padStart(2, "0")}:00`;
+        html += `<div class="hour-label mono">${hrLabel}</div>`;
+        days.forEach(d => {
+          const iso = toISO(d);
+          const cellEvents = allEvents.filter(ev => matchesDate(ev, d) && parseInt(ev.start_time.split(":")[0]) === hr);
+          html += `<div class="hour-cell" onclick="openModal('${iso}', '${hrLabel}')">`;
+          cellEvents.forEach(ev => {
+            const isBday = ev.category === "Birthday";
+            html += `
+              <div class="event-pill ${isBday ? "bday" : ""}" onclick="event.stopPropagation()">
+                <span>${ev.notify ? "🔔 " : ""}${ev.title} (${ev.start_time})</span>
+                <span class="del-x" onclick="deleteEvent(${ev.id})">×</span>
+              </div>`;
+          });
+          html += `</div>`;
+        });
+      }
+      html += `</div>`;
+      mount.innerHTML = html;
+    }
+
+    function renderMonth(mount) {
+      const year = anchorDate.getFullYear();
+      const month = anchorDate.getMonth();
+      document.getElementById("range-label").textContent =
+        anchorDate.toLocaleDateString("en-US", { month: "long", year: "numeric" }).toUpperCase();
+
+      const firstDay = new Date(year, month, 1);
+      const startOffset = (firstDay.getDay() + 6) % 7;
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+      let html = `<div class="month-grid">`;
+      ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"].forEach(w => {
+        html += `<div class="week-header mono">${w}</div>`;
+      });
+
+      for (let i = 0; i < startOffset; i++) {
+        html += `<div class="month-cell" style="opacity:0.25;"></div>`;
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const d = new Date(year, month, day);
+        const iso = toISO(d);
+        const dayEvents = allEvents.filter(ev => matchesDate(ev, d));
+        html += `<div class="month-cell" onclick="openModal('${iso}', '09:00')">
+          <div class="month-day-num mono">${day}</div>`;
+        dayEvents.forEach(ev => {
+          const isBday = ev.category === "Birthday";
+          html += `
+            <div class="event-pill ${isBday ? "bday" : ""}" onclick="event.stopPropagation()">
+              <span>${ev.notify ? "🔔 " : ""}${ev.title}</span>
+              <span class="del-x" onclick="deleteEvent(${ev.id})">×</span>
+            </div>`;
+        });
+        html += `</div>`;
+      }
+      html += `</div>`;
+      mount.innerHTML = html;
+    }
+
+    function openModal(dateStr = null, timeStr = "09:00") {
+      const form = document.getElementById("entry-form");
+      if (form) form.reset();
+      document.getElementById("m-start-date").value = dateStr || toISO(new Date());
+      document.getElementById("m-start-time").value = timeStr;
+      const nextHr = String((parseInt(timeStr.split(":")[0]) + 1) % 24).padStart(2, "0") + ":00";
+      document.getElementById("m-end-time").value = nextHr;
+      document.getElementById("m-start-date").style.borderColor = "";
+      document.getElementById("m-start-time").style.borderColor = "";
+      document.getElementById("entry-modal").classList.add("open");
+    }
+
+    function closeModal() {
+      const modal = document.getElementById("entry-modal");
+      if (modal) modal.classList.remove("open");
+    }
+
+    async function submitQuick(e) {
+      e.preventDefault();
+      const input = document.getElementById("quick-cmd");
+      const quickNotify = document.getElementById("quick-notify").checked;
+      let cmdText = input.value.trim();
+      if (quickNotify && !cmdText.toLowerCase().includes("!notify")) {
+        cmdText += " !notify";
+      }
+
+      const res = await fetch("/api/schedules/quick", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ command: cmdText })
+      });
+      const data = await res.json();
+
+      if (data.status === "needs_confirmation") {
+        const p = data.parsed;
+        document.getElementById("m-title").value = p.title || "";
+        document.getElementById("m-category").value = p.category || "Research";
+        document.getElementById("m-recurrence").value = p.recurrence || "once";
+        document.getElementById("m-start-date").value = p.start_date;
+        document.getElementById("m-start-time").value = p.start_time;
+        document.getElementById("m-end-time").value = p.end_time;
+        document.getElementById("m-notify").checked = Boolean(p.notify || quickNotify);
+
+        const revMap = { "0": "Mon", "1": "Tue", "2": "Wed", "3": "Thu", "4": "Fri", "5": "Sat", "6": "Sun" };
+        document.getElementById("m-weekdays").value = p.weekdays
+          ? p.weekdays.split(",").map(d => revMap[d] || "").filter(Boolean).join(",")
+          : "";
+
+        document.getElementById("m-start-date").style.borderColor = p.has_date ? "" : "var(--accent-2)";
+        document.getElementById("m-start-time").style.borderColor = p.has_time ? "" : "var(--accent-2)";
+
+        document.getElementById("entry-modal").classList.add("open");
+        if (!p.has_date) document.getElementById("m-start-date").focus();
+        else if (!p.has_time) document.getElementById("m-start-time").focus();
+        return;
+      }
+
+      input.value = "";
+      document.getElementById("quick-notify").checked = false;
+      await loadEvents();
+    }
+
+    async function submitModal(e) {
+      e.preventDefault();
+      const dayMap = { mon: "0", tue: "1", wed: "2", thu: "3", fri: "4", sat: "5", sun: "6" };
+      const rawDays = (document.getElementById("m-weekdays").value || "").toLowerCase();
+      const parsedDays = Object.keys(dayMap).filter(k => rawDays.includes(k)).map(k => dayMap[k]).join(",");
+
+      const cat = document.getElementById("m-category").value;
+      const payload = {
+        title: document.getElementById("m-title").value.trim(),
+        category: cat,
+        event_type: cat === "Birthday" ? "birthday" : "task",
+        recurrence: document.getElementById("m-recurrence").value,
+        start_date: document.getElementById("m-start-date").value,
+        end_date: document.getElementById("m-end-date").value || null,
+        weekdays: parsedDays,
+        start_time: document.getElementById("m-start-time").value,
+        end_time: document.getElementById("m-end-time").value,
+        notify: document.getElementById("m-notify").checked
+      };
+
+      const res = await fetch("/api/schedules", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+
+      if (res.ok) {
+        closeModal();
+        document.getElementById("quick-cmd").value = "";
+        document.getElementById("quick-notify").checked = false;
+        await loadEvents();
+      } else {
+        alert("Could not save entry—check Date and Time fields.");
+      }
+    }
+
+    if (new URLSearchParams(window.location.search).get("briefing") === "1") {
+      const tmrw = new Date();
+      tmrw.setDate(tmrw.getDate() + 1);
+      setTimeout(() => {
+        openModal(toISO(tmrw), "09:00");
+        document.getElementById("m-title").placeholder = "16:00 Daily Briefing: Enter tomorrow's mission...";
+      }, 300);
+    }
+
+    async function deleteEvent(id) {
+      await fetch(`/api/schedules/${id}`, { method: "DELETE" });
+      loadEvents();
+    }
+
+    loadEvents();
+  </script>
+</body>
+</html>
+
